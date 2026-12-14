@@ -373,7 +373,7 @@ export default function StudioClient({ products, templates }: { products: Produc
               </a>
             )}
 
-            <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-40 flex gap-3 border-t border-brand-primary/10 bg-brand-bg/95 px-4 py-3 backdrop-blur md:static md:z-auto md:mt-8 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+            <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-40 flex gap-3 border-t border-brand-primary/10 bg-brand-bg/95 px-4 py-3 backdrop-blur max-md:!pr-[4.75rem] md:static md:z-auto md:mt-8 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
               {step > 0 && (
                 <button type="button" onClick={() => setStep(step - 1)} aria-label="Paso anterior" className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-brand-primary/25 text-brand-primary"><ArrowLeft className="h-5 w-5" /></button>
               )}

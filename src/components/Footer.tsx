@@ -57,7 +57,7 @@ export default async function Footer() {
           {s.horario && <li className={row}><Clock className={ico} />{s.horario}</li>}
         </ul>
       </div>
-      <div className="container-wide mt-10 flex items-center justify-between gap-4 max-md:pr-16">
+      <div className="container-wide mt-10 flex items-center justify-between gap-4 max-md:!pr-20">
         <p className="font-ui text-[10px] uppercase tracking-[0.25em] text-brand-text/50">© {s.brandName} · Hecho con cariño para ti y tu mejor amigo</p>
         <Link href="/admin" className="font-ui text-[10px] uppercase tracking-[0.25em] text-brand-text/30 hover:text-brand-text/60">Admin</Link>
       </div>

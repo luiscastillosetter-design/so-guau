@@ -256,7 +256,7 @@ export default function ProductDetail({ product, stock, related }: { product: Pr
       )}
 
       {/* Barra inferior móvil */}
-      <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 border-t border-brand-primary/10 bg-brand-bg/95 px-4 py-3 backdrop-blur md:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 border-t border-brand-primary/10 bg-brand-bg/95 px-4 py-3 backdrop-blur max-md:!pr-[4.75rem] md:hidden">
         <Price usdValue={product.priceUsd} />
         <button type="button" onClick={handleAdd} className="ml-auto flex h-12 flex-1 items-center justify-center rounded-full bg-[var(--brand-primary)] font-ui text-xs font-semibold uppercase tracking-[0.14em] text-[var(--brand-on-primary)]">
           {added ? "Agregado ✓" : "Agregar al carrito"}

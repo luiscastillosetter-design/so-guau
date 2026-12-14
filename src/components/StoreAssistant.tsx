@@ -14,8 +14,6 @@ export default function StoreAssistant() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  // En móvil, subir el botón por encima de las barras fijas de acción (producto y estudio).
-  const raised = !!pathname && (pathname.startsWith("/producto") || pathname.startsWith("/estudio"));
   const hideOnMobile = !!pathname && pathname.startsWith("/checkout");
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -48,7 +46,7 @@ export default function StoreAssistant() {
   }
 
   return (
-    <div className={`fixed right-4 z-50 flex-col items-end gap-3 md:bottom-6 md:right-6 md:flex ${hideOnMobile ? "hidden" : "flex"} ${raised ? "bottom-[calc(9.25rem+env(safe-area-inset-bottom))]" : "bottom-[calc(5rem+env(safe-area-inset-bottom))]"}`}>
+    <div className={`fixed right-4 z-50 flex-col items-end gap-3 md:bottom-6 md:right-6 md:flex ${hideOnMobile ? "hidden" : "flex"} bottom-[calc(5rem+env(safe-area-inset-bottom))]`}>
       {open && (
         <div
           role="dialog"
