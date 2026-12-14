@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# herramientas de agentes y volcados locales
+.claude/skills/
+proyecto_completo.txt

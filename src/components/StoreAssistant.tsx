@@ -14,6 +14,9 @@ export default function StoreAssistant() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  // En móvil, subir el botón por encima de las barras fijas de acción (producto y estudio).
+  const raised = !!pathname && (pathname.startsWith("/producto") || pathname.startsWith("/estudio"));
+  const hideOnMobile = !!pathname && pathname.startsWith("/checkout");
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -45,7 +48,7 @@ export default function StoreAssistant() {
   }
 
   return (
-    <div className="fixed bottom-20 right-4 z-50 flex flex-col items-end gap-3 md:bottom-6 md:right-6">
+    <div className={`fixed right-4 z-50 flex-col items-end gap-3 md:bottom-6 md:right-6 md:flex ${hideOnMobile ? "hidden" : "flex"} ${raised ? "bottom-[calc(9.25rem+env(safe-area-inset-bottom))]" : "bottom-[calc(5rem+env(safe-area-inset-bottom))]"}`}>
       {open && (
         <div
           role="dialog"
@@ -120,10 +123,10 @@ export default function StoreAssistant() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Abrir asistente de ayuda"
-          className="group flex items-center gap-2 rounded-full bg-brand-primary py-2.5 pl-3 pr-4 text-brand-on-primary shadow-lg ring-2 ring-brand-accent transition hover:scale-[1.03]"
+          className="group flex items-center gap-2 rounded-full bg-brand-primary p-3 text-brand-on-primary shadow-lg ring-2 ring-brand-accent transition hover:scale-[1.03] md:py-2.5 md:pl-3 md:pr-4"
         >
           <MessageCircle className="h-5 w-5 text-brand-accent" />
-          <span className="font-ui text-xs font-semibold tracking-wide">¿Te ayudo?</span>
+          <span className="hidden font-ui text-xs font-semibold tracking-wide md:inline">¿Te ayudo?</span>
         </button>
       )}
     </div>
