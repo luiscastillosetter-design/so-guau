@@ -515,7 +515,7 @@ function SideArt({ uid, kind, color, trim }: { uid: string; kind: GarmentKind; c
 
 function Photo({ src, alt, full }: { src: string; alt: string; full: boolean }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} draggable={false} className={`pointer-events-none absolute inset-x-0 bottom-0 size-auto w-full select-none object-contain object-top ${full ? "top-0 h-full" : "top-[8%] h-[92%]"}`} style={{ filter: "drop-shadow(0 14px 18px rgba(0,0,0,0.14))" }} />;
+  return <img src={src} alt={alt} draggable={false} className={`pointer-events-none absolute inset-x-0 bottom-0 size-auto w-full select-none object-contain object-top ${full ? "top-0 h-full" : "top-[8%] h-[92%]"}`} style={{ filter: "drop-shadow(0 8px 10px rgba(0,0,0,0.12))" }} />;
 }
 
 function DtfOverlay({ src, dark, side, hood }: { src: string; dark: boolean; side: "front" | "back"; hood: boolean }) {
@@ -625,10 +625,10 @@ export function ClothingRailHero({
     return () => observer.disconnect();
   }, [count]);
 
-  const targets = React.useCallback((h: number, width: number, carousel: boolean, front: number | null) => {
+  const targets = React.useCallback((h: number, width: number, carousel: boolean, front: number | null, focus: number | null = front) => {
     const feet = items.map((_, i) => footprint(h, i === front ? 0 : REST, sideWidths[i]) + h * GAP);
     if (carousel) {
-      const centre = front ?? 0;
+      const centre = focus ?? 0;
       const xs = feet.map(() => 0);
       xs[centre] = width / 2;
       for (let i = centre + 1; i < feet.length; i++) xs[i] = (xs[i - 1] ?? 0) + ((feet[i - 1] ?? 0) + (feet[i] ?? 0)) / 2;
@@ -762,8 +762,9 @@ export function ClothingRailHero({
   React.useLayoutEffect(() => {
     if (!size.width) return;
     const s = sim.current;
-    const front = size.carousel ? (active ?? live.current.carouselIndex) : active;
-    const xs = targets(size.h, size.width, size.carousel, front);
+    // Only the selected piece faces front; in the carousel the focused piece is centred but rests on its side until selected.
+    const front = active;
+    const xs = targets(size.h, size.width, size.carousel, front, size.carousel ? (active ?? live.current.carouselIndex) : active);
     const fresh = s.x.length !== count;
     for (let i = 0; i < count; i++) {
       s.tx[i] = (xs[i] ?? 0) + (size.carousel ? pointer.current.swipe : 0);
@@ -877,7 +878,7 @@ export function ClothingRailHero({
           kick();
         } else if (live.current.size.carousel) {
           p.swipe = dx;
-          const xs = targets(live.current.size.h, live.current.size.width, true, live.current.active ?? live.current.carouselIndex);
+          const xs = targets(live.current.size.h, live.current.size.width, true, live.current.active, live.current.active ?? live.current.carouselIndex);
           for (let i = 0; i < live.current.count; i++) s.tx[i] = (xs[i] ?? 0) + dx;
           kick();
         }
@@ -925,12 +926,25 @@ export function ClothingRailHero({
       for (let i = 0; i < live.current.count; i++) impulse(i, clamp(-p.v * 22, -30, 30));
       return;
     }
-    if (cancelled || p.moved || p.index < 0) return;
+    if (cancelled || p.moved) return;
     stop();
+    // Tap on the empty rail: everything goes back to its side.
+    if (p.index < 0) { choose(null); return; }
     const touch = p.kind !== "mouse";
     if (touch && live.current.active !== p.index) choose(p.index);
     else pendingOpen.current = p.index;
   };
+
+  // Tap / click anywhere outside the section: return the selected piece to its side.
+  React.useEffect(() => {
+    if (active === null || openIndex !== null) return;
+    const away = (event: PointerEvent) => {
+      const section = stageRef.current?.closest("section");
+      if (section && event.target instanceof Node && !section.contains(event.target)) choose(null);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [active, openIndex, choose]);
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
