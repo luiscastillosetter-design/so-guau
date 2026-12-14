@@ -1,3 +1,4 @@
+import { bkt } from "@/lib/db-tables";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin-auth";
@@ -44,16 +45,16 @@ export async function POST(req: Request) {
   try {
     const db = getSupabaseAdmin();
     const path = `${folder}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${rule.ext}`;
-    const { error } = await db.storage.from("media").upload(path, Buffer.from(await file.arrayBuffer()), {
+    const { error } = await db.storage.from(bkt("media")).upload(path, Buffer.from(await file.arrayBuffer()), {
       contentType: file.type,
       cacheControl: "31536000",
       upsert: false,
     });
     if (error) {
       console.error("[admin/upload]", error.message);
-      return fail("No se pudo subir. ¿Existe el bucket público 'media'? (ejecuta schema.sql)", 502);
+      return fail("No se pudo subir. ¿Existe el bucket público 'soguau-media'? (aplica la migración soguau_schema_v1)", 502);
     }
-    const { data } = db.storage.from("media").getPublicUrl(path);
+    const { data } = db.storage.from(bkt("media")).getPublicUrl(path);
     revalidateStore();
     return NextResponse.json({ url: data.publicUrl });
   } catch (e) {
@@ -61,3 +62,4 @@ export async function POST(req: Request) {
     return fail("Error del servidor", 500);
   }
 }
+

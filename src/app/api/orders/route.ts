@@ -1,3 +1,4 @@
+import { bkt, tbl } from "@/lib/db-tables";
 import { NextResponse } from "next/server";
 import { getBcvRate, formatBs } from "@/lib/bcv";
 import { getCatalog } from "@/lib/catalog";
@@ -120,7 +121,7 @@ export async function POST(req: Request) {
     try {
       const db = getSupabaseAdmin();
       const path = `${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.${TYPES[file.type]}`;
-      const up = await db.storage.from("comprobantes").upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: false });
+      const up = await db.storage.from(bkt("comprobantes")).upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: false });
       if (up.error) {
         console.error("[orders] storage", up.error.message);
         return bad("No pudimos guardar tu comprobante. Intenta de nuevo.", 502);
@@ -128,7 +129,7 @@ export async function POST(req: Request) {
 
       let saved = false;
       for (let attempt = 0; attempt < 6 && !saved; attempt++) {
-        const { error } = await db.from("orders").insert({
+        const { error } = await db.from(tbl("orders")).insert({
           codigo: orderCode,
           cliente_nombre: nombre,
           cliente_whatsapp: whatsapp,
@@ -178,3 +179,4 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ orderCode, whatsappUrl, totalUsd, totalBs, rate: bcv.rate, demo: demoMode });
 }
+

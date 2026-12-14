@@ -1,3 +1,4 @@
+import { tbl } from "@/lib/db-tables";
 import { NextResponse } from "next/server";
 import { requireAdmin, isDemoPassword } from "@/lib/admin-auth";
 import { ADMIN_DEMO_DATA } from "@/lib/admin-demo";
@@ -20,15 +21,15 @@ export async function GET(req: Request) {
   try {
     const db = getSupabaseAdmin();
     const queries: [string, PromiseLike<Result>][] = [
-      ["store_settings", db.from("store_settings").select("*").limit(1).maybeSingle()],
-      ["departments", db.from("departments").select("*").order("orden")],
-      ["product_formats", db.from("product_formats").select("*").order("orden")],
-      ["blank_stock", db.from("blank_stock").select("*").order("color")],
-      ["products", db.from("products").select("*").order("created_at", { ascending: false })],
-      ["hero_slides", db.from("hero_slides").select("*").order("orden")],
-      ["custom_templates", db.from("custom_templates").select("*").order("nombre")],
-      ["orders", db.from("orders").select("*").order("created_at", { ascending: false }).limit(300)],
-      ["ai_leads", db.from("ai_leads").select("*").order("ultima_generacion_at", { ascending: false, nullsFirst: false }).limit(300)],
+      ["store_settings", db.from(tbl("store_settings")).select("*").limit(1).maybeSingle()],
+      ["departments", db.from(tbl("departments")).select("*").order("orden")],
+      ["product_formats", db.from(tbl("product_formats")).select("*").order("orden")],
+      ["blank_stock", db.from(tbl("blank_stock")).select("*").order("color")],
+      ["products", db.from(tbl("products")).select("*").order("created_at", { ascending: false })],
+      ["hero_slides", db.from(tbl("hero_slides")).select("*").order("orden")],
+      ["custom_templates", db.from(tbl("custom_templates")).select("*").order("nombre")],
+      ["orders", db.from(tbl("orders")).select("*").order("created_at", { ascending: false }).limit(300)],
+      ["ai_leads", db.from(tbl("ai_leads")).select("*").order("ultima_generacion_at", { ascending: false, nullsFirst: false }).limit(300)],
     ];
     const results = await Promise.all(queries.map(([, q]) => q));
 
@@ -58,3 +59,4 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: message }, { status: 500, headers: NO_STORE });
   }
 }
+

@@ -1,3 +1,5 @@
+import { cachedRead } from "@/lib/read-cache";
+import { tbl } from "@/lib/db-tables";
 import { createClient } from "@supabase/supabase-js";
 import { hasSupabaseCredentials } from "@/lib/catalog";
 import type { StockEntry } from "@/lib/shop";
@@ -54,14 +56,13 @@ type Row = Record<string, unknown>;
 const s = (v: unknown, d: string) => (typeof v === "string" && v.trim() ? v.trim() : d);
 const obj = (v: unknown): Row => (v && typeof v === "object" ? (v as Row) : {});
 
-export async function getStoreSettings(): Promise<StoreSettings> {
-  if (!hasSupabaseCredentials()) return DEMO_SETTINGS;
+async function fetchSettings(): Promise<StoreSettings | null> {
   try {
     const client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
       auth: { persistSession: false },
     });
-    const { data, error } = await client.from("store_settings").select("*").limit(1).abortSignal(AbortSignal.timeout(5000)).maybeSingle();
-    if (error || !data) return DEMO_SETTINGS;
+    const { data, error } = await client.from(tbl("store_settings")).select("*").limit(1).abortSignal(AbortSignal.timeout(5000)).maybeSingle();
+    if (error || !data) return null;
     const pm = obj(data.pago_movil);
     const bn = obj(data.binance);
     const tr = obj(data.transferencia);
@@ -96,8 +97,15 @@ export async function getStoreSettings(): Promise<StoreSettings> {
       source: "supabase",
     };
   } catch {
-    return DEMO_SETTINGS;
+    return null;
   }
+}
+
+const cachedSettings = cachedRead(["soguau-settings"], fetchSettings);
+
+export async function getStoreSettings(): Promise<StoreSettings> {
+  if (!hasSupabaseCredentials()) return DEMO_SETTINGS;
+  return (await cachedSettings()) ?? DEMO_SETTINGS;
 }
 
 const DEMO_STOCK: Record<string, StockEntry[]> = {
@@ -108,24 +116,34 @@ const DEMO_STOCK: Record<string, StockEntry[]> = {
   hoodies: [{ color: "Crema", size: "S", inStock: false }],
 };
 
-export async function getBlankStock(formatSlug: string): Promise<StockEntry[]> {
-  if (!hasSupabaseCredentials()) return DEMO_STOCK[formatSlug] ?? [];
+async function fetchBlankStock(formatSlug: string): Promise<StockEntry[] | null> {
   try {
     const client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
       auth: { persistSession: false },
     });
     const { data, error } = await client
-      .from("blank_stock")
-      .select("color, talla, in_stock, product_formats!inner(slug)")
-      .eq("product_formats.slug", formatSlug)
+      .from(tbl("blank_stock"))
+      
+      .select(`color, talla, in_stock, ${tbl("product_formats")}!inner(slug)`)
+      .eq(`${tbl("product_formats")}.slug`, formatSlug)
       .abortSignal(AbortSignal.timeout(5000));
-    if (error || !data) return [];
-    return (data as Row[]).map((r) => ({
+    if (error || !data) return null;
+    return (data as unknown as Row[]).map((r) => ({
       color: String(r.color ?? ""),
       size: typeof r.talla === "string" ? r.talla : null,
       inStock: Boolean(r.in_stock),
     }));
   } catch {
-    return [];
+    return null;
   }
 }
+
+const cachedBlankStock = cachedRead(["soguau-blank-stock"], fetchBlankStock);
+
+export async function getBlankStock(formatSlug: string): Promise<StockEntry[]> {
+  if (!hasSupabaseCredentials()) return DEMO_STOCK[formatSlug] ?? [];
+  return (await cachedBlankStock(formatSlug)) ?? [];
+}
+
+
+

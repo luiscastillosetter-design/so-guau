@@ -1,3 +1,4 @@
+import { bkt, tbl } from "@/lib/db-tables";
 import { NextResponse } from "next/server";
 import { createHash, randomUUID } from "node:crypto";
 import { getSupabaseAdmin, hasServiceRole } from "@/lib/supabase/admin";
@@ -8,7 +9,7 @@ import { FREE_TRIES, MAX_PHOTO_BYTES, WINDOW_MS } from "@/lib/studio-config";
 export const maxDuration = 60;
 
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
-const BUCKET = "artes-personalizados";
+const BUCKET = bkt("artes-personalizados");
 
 const txt = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\r\n]+/g, " ").trim().slice(0, max) : "");
 const fail = (error: string, status = 400, extra: Record<string, unknown> = {}) => NextResponse.json({ error, ...extra }, { status });
@@ -45,7 +46,7 @@ async function loadUsage(ipHash: string, wa: string, now: number) {
   let rows: LeadRow[] | null = null;
   if (hasServiceRole()) {
     const { data, error } = await getSupabaseAdmin()
-      .from("ai_leads")
+      .from(tbl("ai_leads"))
       .select("id, whatsapp, ip_hash, generaciones_usadas, ultima_generacion_at")
       .or(`ip_hash.eq.${ipHash},whatsapp.eq.${wa}`);
     if (error) console.error("[studio] ai_leads", error.message);
@@ -68,9 +69,9 @@ async function recordGeneration(ipHash: string, wa: string, name: string, used: 
     const db = getSupabaseAdmin();
     const patch = { nombre: name, whatsapp: wa, generaciones_usadas: next, ultima_generacion_at: new Date(now).toISOString() };
     if (rows.length) {
-      await Promise.all(rows.map((r) => db.from("ai_leads").update(patch).eq("id", r.id)));
+      await Promise.all(rows.map((r) => db.from(tbl("ai_leads")).update(patch).eq("id", r.id)));
     } else {
-      const { error } = await db.from("ai_leads").insert({ ...patch, ip_hash: ipHash });
+      const { error } = await db.from(tbl("ai_leads")).insert({ ...patch, ip_hash: ipHash });
       if (error) console.error("[studio] lead insert", error.message);
     }
     return next;
@@ -208,3 +209,4 @@ export async function POST(req: Request) {
     demoMode,
   });
 }
+

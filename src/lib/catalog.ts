@@ -1,3 +1,5 @@
+import { cachedRead } from "@/lib/read-cache";
+import { tbl } from "@/lib/db-tables";
 import { createClient } from "@supabase/supabase-js";
 
 export type DisplayMode = "rack" | "shelf";
@@ -151,10 +153,10 @@ async function fetchFromSupabase(): Promise<Catalog | null> {
     auth: { persistSession: false },
   });
   const [deps, fmts, prods, slides] = await Promise.all([
-    client.from("departments").select("*").order("orden"),
-    client.from("product_formats").select("*").order("orden"),
-    client.from("products").select("*, departments(slug), product_formats(slug, display_mode)").order("created_at", { ascending: false }),
-    client.from("hero_slides").select("*").order("orden"),
+    client.from(tbl("departments")).select("*").order("orden"),
+    client.from(tbl("product_formats")).select("*").order("orden"),
+    client.from(tbl("products")).select(`*, departments:${tbl("departments")}(slug), product_formats:${tbl("product_formats")}(slug, display_mode)`).order("created_at", { ascending: false }),
+    client.from(tbl("hero_slides")).select("*").order("orden"),
   ]);
   if (deps.error || fmts.error || prods.error || slides.error) return null;
   if (!prods.data?.length || !fmts.data?.length) return null;
@@ -167,7 +169,7 @@ async function fetchFromSupabase(): Promise<Catalog | null> {
     DEMO_FORMATS[0],
     ...(fmts.data as Row[]).map((f) => ({ slug: str(f.slug), name: str(f.nombre), displayMode: (f.display_mode === "shelf" ? "shelf" : "rack") as DisplayMode })),
   ];
-  const products: Product[] = (prods.data as Row[]).map((p) => {
+  const products: Product[] = (prods.data as unknown as Row[]).map((p) => {
     const fmt = (p.product_formats ?? {}) as Row;
     const dep = (p.departments ?? {}) as Row;
     const formatSlug = str(fmt.slug);
@@ -213,12 +215,14 @@ async function fetchFromSupabase(): Promise<Catalog | null> {
   };
 }
 
+const cachedCatalog = cachedRead(["soguau-catalog"], fetchFromSupabase);
+
 export async function getCatalog(): Promise<Catalog> {
   const demo: Catalog = { departments: DEMO_DEPARTMENTS, formats: DEMO_FORMATS, products: DEMO_PRODUCTS, slides: DEMO_SLIDES, source: "demo" };
   if (!hasSupabaseCredentials()) return demo;
   try {
     const result = await Promise.race([
-      fetchFromSupabase(),
+      cachedCatalog(),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
     ]);
     return result ?? demo;
@@ -226,3 +230,6 @@ export async function getCatalog(): Promise<Catalog> {
     return demo;
   }
 }
+
+
+

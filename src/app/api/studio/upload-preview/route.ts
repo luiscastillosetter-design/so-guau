@@ -1,10 +1,11 @@
+import { bkt } from "@/lib/db-tables";
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { getSupabaseAdmin, hasServiceRole } from "@/lib/supabase/admin";
 
 export const maxDuration = 30;
 
-const BUCKET = "studio-previews";
+const BUCKET = bkt("studio-previews");
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 async function ensureBucket() {
@@ -50,3 +51,4 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "No pudimos subir la vista previa" }, { status: 502 });
   }
 }
+

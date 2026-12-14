@@ -1,3 +1,4 @@
+import { bkt, type LogicalBucket } from "@/lib/db-tables";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { getSupabaseAdmin, hasServiceRole } from "@/lib/supabase/admin";
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
   if (!hasServiceRole()) return fail("Modo demo: no hay archivos privados sin Supabase.", 503);
 
   try {
-    const { data, error } = await getSupabaseAdmin().storage.from(bucket).createSignedUrl(path, EXPIRES_SECONDS);
+    const { data, error } = await getSupabaseAdmin().storage.from(bkt(bucket as LogicalBucket)).createSignedUrl(path, EXPIRES_SECONDS);
     if (error || !data?.signedUrl) return fail("No se encontró el archivo", 404);
     return NextResponse.json({ url: data.signedUrl, expiresIn: EXPIRES_SECONDS });
   } catch (e) {
@@ -34,3 +35,4 @@ export async function POST(req: Request) {
     return fail("Error del servidor", 500);
   }
 }
+

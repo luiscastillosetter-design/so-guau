@@ -1,3 +1,5 @@
+import { cachedRead } from "@/lib/read-cache";
+import { tbl } from "@/lib/db-tables";
 import { createClient } from "@supabase/supabase-js";
 import { hasSupabaseCredentials } from "@/lib/catalog";
 import { FALLBACK_TEMPLATES, type StudioTemplate, type TemplateMode } from "@/lib/studio-config";
@@ -5,14 +7,13 @@ import { FALLBACK_TEMPLATES, type StudioTemplate, type TemplateMode } from "@/li
 type Row = Record<string, unknown>;
 const MODES: TemplateMode[] = ["gema", "torre", "editorial", "libre"];
 
-export async function getTemplates(): Promise<StudioTemplate[]> {
-  if (!hasSupabaseCredentials()) return FALLBACK_TEMPLATES;
+async function fetchTemplates(): Promise<StudioTemplate[] | null> {
   try {
     const client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
       auth: { persistSession: false },
     });
-    const { data, error } = await client.from("custom_templates").select("*");
-    if (error || !data?.length) return FALLBACK_TEMPLATES;
+    const { data, error } = await client.from(tbl("custom_templates")).select("*");
+    if (error || !data?.length) return null;
     const list: StudioTemplate[] = [];
     for (const r of data as Row[]) {
       const mode = MODES.find((m) => m === r.modo);
@@ -28,8 +29,17 @@ export async function getTemplates(): Promise<StudioTemplate[]> {
         promptSystem: typeof r.prompt_sistema === "string" && r.prompt_sistema ? r.prompt_sistema : base.promptSystem,
       });
     }
-    return list.length ? list : FALLBACK_TEMPLATES;
+    return list.length ? list : null;
   } catch {
-    return FALLBACK_TEMPLATES;
+    return null;
   }
 }
+
+const cachedTemplates = cachedRead(["soguau-templates"], fetchTemplates);
+
+export async function getTemplates(): Promise<StudioTemplate[]> {
+  if (!hasSupabaseCredentials()) return FALLBACK_TEMPLATES;
+  return (await cachedTemplates()) ?? FALLBACK_TEMPLATES;
+}
+
+
