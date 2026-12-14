@@ -79,6 +79,11 @@ def refine(rgb, cm, pm):
     m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((k * 3, k * 3), np.uint8))
     m = m > 0
+    # shaded fabric at the sides (between arm and torso) picks up warm light from the skin, so
+    # it is no longer neutral: trust the cloth model there while it is only mildly saturated
+    hue0 = hsv[..., 0].astype(int)
+    shade = (cm > 128) & (s < 95) & (v > 45) & ~((hue0 > 90) & (hue0 < 135))
+    m |= shade
     # grow into nearby near-neutral white fabric the cloth model missed (sleeves behind
     # hair, side seams). Background here is warm gray (S>=24), fabric is neutral (S<16).
     near = cv2.dilate(base.astype(np.uint8), np.ones((k * 15, k * 15), np.uint8)) > 0
@@ -98,7 +103,7 @@ def refine(rgb, cm, pm):
         keep = [i + 1 for i, sz in enumerate(sizes) if sz > 0.0015 * h * w]
         m = np.isin(lab, keep)
     # never extend into strongly saturated pixels (skin, jeans) even after closing
-    m &= ~((s > 45) & (v < 245))
+    m &= ~((s > 45) & (v < 245) & ~shade)
     a = cv2.GaussianBlur(m.astype(np.float32), (0, 0), max(1.0, w / 1200))
     return m, a
 

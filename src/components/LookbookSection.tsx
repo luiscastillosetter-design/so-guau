@@ -10,10 +10,12 @@ function LookCard({ cfg, modelo, label }: { cfg: LookbookConfig; modelo: string;
   const [prenda, setPrenda] = useState(cfg.garments[0].id);
   const [angulo, setAngulo] = useState(cfg.angles[0].id);
   const [colorId, setColorId] = useState(cfg.garments[0].colors[0].id);
-  const [arte, setArte] = useState(cfg.arts[0]);
+  const [arteId, setArteId] = useState(cfg.arts[0].id);
 
   const garment = cfg.garments.find((g) => g.id === prenda) ?? cfg.garments[0];
   const color = garment.colors.find((c) => c.id === colorId) ?? garment.colors[0];
+  const arte = cfg.arts.find((a) => a.id === arteId) ?? cfg.arts[0];
+  const arteSrc = color.dark && arte.light ? arte.light : arte.src;
   const foto = cfg.photo(modelo, garment.id, angulo, color.id);
   const box = cfg.boxes[`${modelo}/${garment.id}/${angulo}`];
 
@@ -38,10 +40,10 @@ function LookCard({ cfg, modelo, label }: { cfg: LookbookConfig; modelo: string;
             <Image src={foto} alt={`${label} ${garment.label} ${color.name} ${angulo}`} fill sizes="(max-width: 768px) 85vw, 50vw" className="object-cover object-top" />
             {box && (
               <div
-                className={`pointer-events-none absolute opacity-90 ${color.dark ? "dtf-blend-dark" : "dtf-blend-light"}`}
+                className={`pointer-events-none absolute ${cfg.multiplyOn.includes(color.id) ? "dtf-blend-light" : ""}`}
                 style={{ left: `${box.cx - box.w / 2}%`, top: `${box.cy - box.h / 2}%`, width: `${box.w}%`, height: `${box.h}%` }}
               >
-                <Image src={arte} alt="Estampado DTF" fill sizes="(max-width: 768px) 30vw, 220px" className="object-contain" />
+                <Image src={arteSrc} alt="Estampado DTF" fill sizes="(max-width: 768px) 30vw, 220px" className="object-contain" />
               </div>
             )}
           </motion.div>
@@ -104,15 +106,15 @@ function LookCard({ cfg, modelo, label }: { cfg: LookbookConfig; modelo: string;
         </div>
 
         <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
-          {cfg.arts.map((src) => (
+          {cfg.arts.map((a) => (
             <button
-              key={src}
-              onClick={() => setArte(src)}
+              key={a.id}
+              onClick={() => setArteId(a.id)}
               className={`shrink-0 w-10 h-10 rounded-lg overflow-hidden border-2 bg-white ${
-                arte === src ? "border-[var(--brand-accent)]" : "border-transparent"
+                arteId === a.id ? "border-[var(--brand-accent)]" : "border-transparent"
               }`}
             >
-              <Image src={src} alt="Arte DTF" width={40} height={40} className="w-full h-full object-contain" />
+              <Image src={a.src} alt="Arte DTF" width={40} height={40} className="w-full h-full object-contain" />
             </button>
           ))}
         </div>

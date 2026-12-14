@@ -8,12 +8,16 @@ export type LookbookBox = { cx: number; cy: number; w: number; h: number };
 export type LookbookColor = { id: string; name: string; hex: string; dark: boolean };
 export type LookbookGarment = { id: string; label: string; colors: LookbookColor[] };
 export type LookbookAngle = { id: string; label: string };
+/** light: optional variant for DARK garments (white ink / white outline), made by scripts/trim-arts.py */
+export type LookbookArt = { id: string; src: string; light?: string };
 
 export type LookbookConfig = {
   models: { id: string; label: string }[];
   garments: LookbookGarment[];
   angles: LookbookAngle[];
-  arts: string[];
+  arts: LookbookArt[];
+  /** Garment colors where the print is multiplied (subtle fabric realism). Everywhere else: normal blend, full opacity. */
+  multiplyOn: string[];
   /** key: `${model}/${garment}/${angle}`; angles without a box show no print */
   boxes: Record<string, LookbookBox>;
   photo: (model: string, garment: string, angle: string, color: string) => string;
@@ -50,7 +54,13 @@ export const LOOKBOOK: LookbookConfig = {
     { id: "perfil", label: "Perfil" },
     { id: "espalda", label: "Espalda" },
   ],
-  arts: [1, 2, 3, 4, 5, 6].map((n) => `/mockups/artes/trim/Arte-${n}.webp`),
+  // Arte-1: black text only -> inverted to white on dark garments. Arte-2: text + photos -> white sticker border.
+  arts: [1, 2, 3, 4, 5, 6].map((n) => ({
+    id: `Arte-${n}`,
+    src: `/mockups/artes/trim/Arte-${n}.webp`,
+    ...(n === 1 || n === 2 ? { light: `/mockups/artes/trim/Arte-${n}-claro.webp` } : {}),
+  })),
+  multiplyOn: ["blanco"],
   boxes: {
     "mujer/franela/frente": { cx: 50, cy: 43, w: 20, h: 16 },
     "mujer/franela/espalda": { cx: 51, cy: 44, w: 22, h: 18 },
