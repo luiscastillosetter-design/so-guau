@@ -20,7 +20,7 @@ export default function TopBcvBar() {
   }, []);
 
   return (
-    <div className="sticky top-0 z-50 w-full bg-[#1E4D24] text-[#F8F5EA]">
+    <div className="sticky top-0 z-50 w-full bg-[var(--brand-primary)] text-[var(--brand-on-primary)]">
       <div className="container-wide flex h-9 items-center justify-between font-ui text-[11px] tracking-wide md:text-xs">
         <span className="font-semibold">Tasa Oficial BCV: Bs. {rate ? formatBs(rate) : "--,--"}</span>
         <span className="hidden italic opacity-80 sm:inline">Moda que deja huellas 🐾</span>

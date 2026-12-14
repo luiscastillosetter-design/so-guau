@@ -1,5 +1,4 @@
 import { createClient } from "@supabase/supabase-js";
-import { cacheLife } from "next/cache";
 
 export type DisplayMode = "rack" | "shelf";
 export type ProductKind = "tee" | "hoodie" | "mug" | "cooler" | "cap";
@@ -215,8 +214,6 @@ async function fetchFromSupabase(): Promise<Catalog | null> {
 }
 
 export async function getCatalog(): Promise<Catalog> {
-  "use cache";
-  cacheLife("minutes");
   const demo: Catalog = { departments: DEMO_DEPARTMENTS, formats: DEMO_FORMATS, products: DEMO_PRODUCTS, slides: DEMO_SLIDES, source: "demo" };
   if (!hasSupabaseCredentials()) return demo;
   try {

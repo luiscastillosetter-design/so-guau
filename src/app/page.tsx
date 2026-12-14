@@ -1,8 +1,8 @@
 import TopBcvBar from "@/components/TopBcvBar";
 import Navbar from "@/components/Navbar";
-import InteractiveShowcase from "@/components/InteractiveShowcase";
-import HeroCarousel from "@/components/HeroCarousel";
+import ShowroomHero from "@/components/ShowroomHero";
 import DepartmentGrid from "@/components/DepartmentGrid";
+import LookbookSection from "@/components/LookbookSection";
 import Footer from "@/components/Footer";
 import { getCatalog } from "@/lib/catalog";
 
@@ -13,9 +13,9 @@ export default async function Home() {
       <TopBcvBar />
       <Navbar />
       <main className="pb-20 md:pb-0">
-        <InteractiveShowcase catalog={catalog} />
-        <HeroCarousel slides={catalog.slides} />
+        <ShowroomHero />
         <DepartmentGrid departments={catalog.departments} />
+        <LookbookSection />
       </main>
       <Footer />
     </>

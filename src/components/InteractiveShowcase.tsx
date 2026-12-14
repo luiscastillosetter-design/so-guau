@@ -7,39 +7,8 @@ import { ChevronLeft, ChevronRight, Sparkles, X } from "lucide-react";
 import type { Catalog, Product } from "@/lib/catalog";
 import CatalogFilters from "@/components/CatalogFilters";
 import ProductArt, { aspectOf } from "@/components/ProductArt";
-import ClothingRailHero, { type GarmentKind, type RailGarment } from "@/components/ClothingRailHero";
+import ShowroomHero from "@/components/ShowroomHero";
 import { formatBs } from "@/lib/bcv";
-
-const RAIL_LABELS = { front: "Frente", back: "Espalda", close: "Cerrar", show: "Ver" };
-const FALLBACK_COLORS = ["#F6F3EA", "#1E4D24", "#1F2320", "#E8DFC8"];
-const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
-
-function railKind(p: Product): GarmentKind {
-  const text = `${p.formatSlug} ${p.name}`.toLowerCase();
-  if (p.kind === "hoodie" || /hoodie|su[eé]ter|sweater/.test(text)) return "hoodie";
-  if (/chaqueta|jacket/.test(text)) return "jacket";
-  return "tee";
-}
-
-function toRailItem(p: Product, index: number, rate: number | null): RailGarment {
-  const hex = p.colors.map((c) => c.hex).find((h) => HEX.test(h)) ?? FALLBACK_COLORS[index % FALLBACK_COLORS.length];
-  const bs = rate ? `Bs. ${formatBs(p.priceUsd * rate)} a tasa BCV` : "Bs. a tasa BCV del día";
-  const details = [usd(p.priceUsd), bs, ...(p.colors.length ? [`Colores: ${p.colors.map((c) => c.name).join(", ")}`] : []), "Estampado DTF", ...(p.customizable ? ["Personalizable IA"] : [])];
-  return {
-    id: p.id,
-    name: p.name,
-    description: `${usd(p.priceUsd)} · ${bs}`,
-    image: p.images.front || undefined,
-    backImage: p.images.back || undefined,
-    sideImage: p.images.profile || undefined,
-    tag: p.badge && p.badge.length <= 7 ? p.badge : `$${p.priceUsd}`,
-    kind: railKind(p),
-    color: hex,
-    details,
-    href: `/producto/${p.slug}`,
-    studioHref: `/estudio?producto=${p.slug}`,
-  };
-}
 
 const spring = { type: "spring", stiffness: 140, damping: 18, mass: 0.8 } as const;
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -313,7 +282,6 @@ export default function InteractiveShowcase({ catalog }: { catalog: Catalog }) {
     const filler = products.filter((p) => p.displayMode === "rack" && !base.includes(p));
     return [...base, ...filler].slice(0, 7);
   }, [products, department, format]);
-  const railItems = useMemo(() => list.map((p, i) => toRailItem(p, i, rate)), [list, rate]);
   const filterKey = `${department}-${format}`;
   const safeOpen = open !== null && open < list.length ? open : null;
 
@@ -344,18 +312,7 @@ export default function InteractiveShowcase({ catalog }: { catalog: Catalog }) {
             ) : (
               <>
                 {mode === "rack" ? (
-                  <ClothingRailHero
-                    key={filterKey}
-                    items={railItems}
-                    hanger="wood"
-                    labels={RAIL_LABELS}
-                    initialActive={Math.floor(railItems.length / 2)}
-                    action={
-                      <Link href="/tienda" className="inline-flex items-center rounded-full bg-brand-primary px-8 py-3 font-ui text-xs font-semibold uppercase tracking-widest text-brand-on-primary transition hover:-translate-y-0.5">
-                        Ver colección
-                      </Link>
-                    }
-                    caption="Pasa el cursor o arrastra las prendas · Toca cualquiera para girar 360° y ver detalles" />
+                  <ShowroomHero key={filterKey} />
                 ) : (
                   <>
                     <div className="hidden md:block">

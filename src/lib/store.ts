@@ -1,5 +1,4 @@
 import { createClient } from "@supabase/supabase-js";
-import { cacheLife } from "next/cache";
 import { hasSupabaseCredentials } from "@/lib/catalog";
 import type { StockEntry } from "@/lib/shop";
 
@@ -56,14 +55,12 @@ const s = (v: unknown, d: string) => (typeof v === "string" && v.trim() ? v.trim
 const obj = (v: unknown): Row => (v && typeof v === "object" ? (v as Row) : {});
 
 export async function getStoreSettings(): Promise<StoreSettings> {
-  "use cache";
-  cacheLife("minutes");
   if (!hasSupabaseCredentials()) return DEMO_SETTINGS;
   try {
     const client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
       auth: { persistSession: false },
     });
-    const { data, error } = await client.from("store_settings").select("*").limit(1).maybeSingle();
+    const { data, error } = await client.from("store_settings").select("*").limit(1).abortSignal(AbortSignal.timeout(5000)).maybeSingle();
     if (error || !data) return DEMO_SETTINGS;
     const pm = obj(data.pago_movil);
     const bn = obj(data.binance);
@@ -112,8 +109,6 @@ const DEMO_STOCK: Record<string, StockEntry[]> = {
 };
 
 export async function getBlankStock(formatSlug: string): Promise<StockEntry[]> {
-  "use cache";
-  cacheLife("minutes");
   if (!hasSupabaseCredentials()) return DEMO_STOCK[formatSlug] ?? [];
   try {
     const client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
@@ -122,7 +117,8 @@ export async function getBlankStock(formatSlug: string): Promise<StockEntry[]> {
     const { data, error } = await client
       .from("blank_stock")
       .select("color, talla, in_stock, product_formats!inner(slug)")
-      .eq("product_formats.slug", formatSlug);
+      .eq("product_formats.slug", formatSlug)
+      .abortSignal(AbortSignal.timeout(5000));
     if (error || !data) return [];
     return (data as Row[]).map((r) => ({
       color: String(r.color ?? ""),

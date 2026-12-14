@@ -63,7 +63,7 @@ async function thumb(dataUrl: string) {
 
 const field = "h-12 w-full rounded-xl border border-brand-primary/20 bg-white/60 px-4 font-ui text-sm outline-none transition-colors placeholder:text-brand-text/35 focus:border-brand-primary focus:bg-white";
 const lbl = "mb-1.5 block font-ui text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-text/70";
-const primaryBtn = "flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#1E4D24] font-ui text-sm font-semibold uppercase tracking-[0.16em] text-[#F8F5EA] shadow-[0_12px_26px_-14px_rgba(30,77,36,0.9)] transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60";
+const primaryBtn = "flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[var(--brand-primary)] font-ui text-sm font-semibold uppercase tracking-[0.16em] text-[var(--brand-on-primary)] shadow-[0_12px_26px_-14px_rgba(30,77,36,0.9)] transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60";
 
 export default function StudioClient({ products, templates }: { products: Product[]; templates: StudioTemplate[] }) {
   const params = useSearchParams();
@@ -195,9 +195,20 @@ export default function StudioClient({ products, templates }: { products: Produc
     void generate(who);
   }
 
+  async function uploadPreview(dataUrl: string) {
+    const blob = await fetch(dataUrl).then((r) => r.blob());
+    const fd = new FormData();
+    fd.set("file", new File([blob], "preview.webp", { type: blob.type || "image/webp" }));
+    const res = await fetch("/api/studio/upload-preview", { method: "POST", body: fd });
+    if (!res.ok) throw new Error("upload-preview failed");
+    const data = (await res.json()) as { publicUrl: string };
+    return data.publicUrl;
+  }
+
   async function addToCart() {
     if (!result) return;
     const small = await thumb(result.previewDataUrl).catch(() => "");
+    const previewUrl = await uploadPreview(small || result.previewDataUrl).catch(() => small);
     addItem({
       productId: product.id,
       slug: product.slug,
@@ -206,9 +217,9 @@ export default function StudioClient({ products, templates }: { products: Produc
       color: color.name,
       colorHex: color.hex,
       size,
-      imageUrl: small,
+      imageUrl: previewUrl,
       isCustom: true,
-      customData: { templateName: template.name, petName, previewUrl: small, originalFileUrl: result.cleanStoragePath, position: apparel ? position : "frente", originalPaths: result.originalPaths },
+      customData: { templateName: template.name, petName, previewUrl, originalFileUrl: result.cleanStoragePath, position: apparel ? position : "frente", originalPaths: result.originalPaths },
       kind,
       motif: "text",
       printText: "",
@@ -357,7 +368,7 @@ export default function StudioClient({ products, templates }: { products: Produc
 
             {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 px-4 py-3 font-ui text-sm font-semibold text-red-700">{error}</p>}
             {limitUrl && (
-              <a href={limitUrl} target="_blank" rel="noopener noreferrer" className="mt-3 flex h-12 items-center justify-center gap-2 rounded-full bg-[#F991C3] font-ui text-xs font-bold uppercase tracking-[0.14em] text-brand-text">
+              <a href={limitUrl} target="_blank" rel="noopener noreferrer" className="mt-3 flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--brand-accent)] font-ui text-xs font-bold uppercase tracking-[0.14em] text-brand-text">
                 <MessageCircle className="h-4 w-4" /> Escribir por WhatsApp
               </a>
             )}

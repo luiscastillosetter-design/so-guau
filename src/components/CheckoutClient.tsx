@@ -130,7 +130,7 @@ export default function CheckoutClient({ settings }: { settings: StoreSettings }
               <p className="font-ui text-xs text-brand-text/60">Bs. {formatBs(done.totalBs)}</p>
             </div>
           </div>
-          <a href={done.whatsappUrl} target="_blank" rel="noopener noreferrer" className="mt-8 flex h-14 items-center justify-center gap-2 rounded-full bg-[#1E4D24] font-ui text-sm font-semibold uppercase tracking-[0.16em] text-[#F8F5EA] shadow-[0_12px_26px_-14px_rgba(30,77,36,0.9)] transition-transform hover:-translate-y-0.5">
+          <a href={done.whatsappUrl} target="_blank" rel="noopener noreferrer" className="mt-8 flex h-14 items-center justify-center gap-2 rounded-full bg-[var(--brand-primary)] font-ui text-sm font-semibold uppercase tracking-[0.16em] text-[var(--brand-on-primary)] shadow-[0_12px_26px_-14px_rgba(30,77,36,0.9)] transition-transform hover:-translate-y-0.5">
             <MessageCircle className="h-5 w-5" /> Confirmar por WhatsApp
           </a>
           <Link href="/tienda" className="mt-4 inline-block font-ui text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary underline-offset-4 hover:underline">Seguir comprando</Link>
@@ -281,7 +281,7 @@ export default function CheckoutClient({ settings }: { settings: StoreSettings }
           </div>
           <p className="mt-2 font-ui text-[11px] text-brand-text/50">El costo de envío se coordina por WhatsApp según el método elegido.</p>
           {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 font-ui text-sm font-semibold text-red-700">{error}</p>}
-          <button type="submit" disabled={busy || !rate} className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#1E4D24] font-ui text-sm font-semibold uppercase tracking-[0.16em] text-[#F8F5EA] shadow-[0_12px_26px_-14px_rgba(30,77,36,0.9)] transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60">
+          <button type="submit" disabled={busy || !rate} className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[var(--brand-primary)] font-ui text-sm font-semibold uppercase tracking-[0.16em] text-[var(--brand-on-primary)] shadow-[0_12px_26px_-14px_rgba(30,77,36,0.9)] transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60">
             {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Enviando…</> : "Enviar pedido"}
           </button>
           {!rate && <p className="mt-2 text-center font-ui text-[11px] text-brand-text/50">Esperando la tasa BCV…</p>}

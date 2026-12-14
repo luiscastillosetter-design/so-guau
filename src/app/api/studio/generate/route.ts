@@ -155,12 +155,15 @@ export async function POST(req: Request) {
   if (demoMode) {
     art = { mime: photos[0].mime, b64: photos[0].b64 };
   } else {
+    const hasPetPhoto = template.mode !== "libre";
     const prompt = [
       template.promptSystem,
       petName ? `Pet name / phrase: "${petName}".` : "",
       customText ? `Custom text: "${customText}".` : "",
-      "Identify the exact animal species in the photos (dog, cat, parrot, ferret, etc.) and adapt that exact pet to the style described.",
-      "Output a single finished artwork centered on a plain pure white background, high resolution, ready to be printed with DTF. No garment, no mockup, no watermark.",
+      hasPetPhoto
+        ? "If the uploaded photo shows a real animal, identify its exact species (dog, cat, parrot, ferret, etc.) and keep that exact pet, its markings and colors faithful to the photo."
+        : "If the uploaded image shows a logo, streetwear graphic, typography lockup, emblem or custom DTF artwork instead of a pet, treat it as the main subject: clean it up, sharpen edges and keep its original style, layout and colors faithful without inventing an animal that is not there.",
+      "Output a single finished artwork centered on a plain pure white background, high resolution, ready to be printed with DTF on garments, hoodies, caps, mugs or coolers. No garment, no mockup, no watermark.",
     ]
       .filter(Boolean)
       .join("\n");

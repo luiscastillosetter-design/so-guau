@@ -1,5 +1,26 @@
 import type { Motif, Product, ProductKind, ProductView } from "@/lib/catalog";
 
+// Mapa de fotos reales en public/mockups/ por prenda + color + vista.
+// Sufijo F = frente, P = espalda. Gorra solo tiene frente.
+const TEE_COLOR: Record<string, string> = { "#FFFFFF": "B", "#EFE7D2": "BE", "#2B2B2B": "N", "#1E4D24": "V" };
+const HOODIE_COLOR: Record<string, string> = { "#FFFFFF": "HB", "#EFE7D2": "HBE", "#2B2B2B": "HN", "#1E4D24": "HV" };
+
+function mockupSrc(kind: ProductKind, color: string, view: ProductView): string | null {
+  const back = view === "back";
+  if (kind === "tee") {
+    const code = TEE_COLOR[color.toUpperCase()] ?? "B";
+    return `/mockups/F${code}${back ? "P" : "F"}.png`;
+  }
+  if (kind === "hoodie") {
+    const code = HOODIE_COLOR[color.toUpperCase()]?.slice(1) ?? "B";
+    return `/mockups/H${code}${back ? "P" : "F"}.png`;
+  }
+  if (kind === "cap") return isLight(color) ? "/mockups/GBLANCA.png" : "/mockups/GNEGRA.png";
+  if (kind === "mug") return "/mockups/VASOTERMICO.png";
+  if (kind === "cooler") return "/mockups/COOLER.png";
+  return null;
+}
+
 export function isLight(hex: string) {
   const h = hex.replace("#", "");
   const n = parseInt(h.length === 3 ? h.replace(/(.)/g, "$1$1") : h.slice(0, 6), 16);
@@ -139,6 +160,10 @@ export const aspectOf: Record<ProductKind, string> = {
 };
 
 export function Mockup({ kind, motif, printText, color, view }: { kind: ProductKind; motif: Motif; printText: string; color: string; view: ProductView }) {
+  const photo = mockupSrc(kind, color, view);
+  if (photo) {
+    return <div role="img" aria-label={`${kind} ${view}`} className="h-full w-full bg-contain bg-center bg-no-repeat drop-shadow-[0_14px_14px_rgba(20,38,22,0.14)]" style={{ backgroundImage: `url(${photo})` }} />;
+  }
   const ink = isLight(color) ? "#1E4D24" : "#F8F5EA";
   const at = printAt[kind];
   const back = view === "back";

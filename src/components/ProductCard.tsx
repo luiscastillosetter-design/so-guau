@@ -15,7 +15,7 @@ export default function ProductCard({ product }: { product: Product }) {
   return (
     <article className="group relative flex flex-col">
       <Link href={`/producto/${product.slug}`} className="block" aria-label={product.name}>
-        <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-brand-primary/10 bg-[#F1ECDB] transition-all duration-500 group-hover:-translate-y-1.5 group-hover:shadow-[0_24px_40px_-24px_rgba(20,38,22,0.45)]">
+        <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-brand-primary/10 bg-[#F1ECDB] transition-all duration-300 ease-out group-hover:-translate-y-1.5 group-hover:shadow-xl">
           <div className={`absolute inset-0 p-6 transition-all duration-500 md:p-8 ${hasBack ? "group-hover:scale-95 group-hover:opacity-0" : "group-hover:scale-105"}`}>
             <ProductArt product={product} color={hex} view="front" />
           </div>

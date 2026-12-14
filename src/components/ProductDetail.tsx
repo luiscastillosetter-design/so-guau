@@ -4,8 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown, Minus, Plus, Sparkles } from "lucide-react";
-import type { Product, ProductView } from "@/lib/catalog";
-import ProductArt from "@/components/ProductArt";
+import type { Product, ProductKind, ProductView } from "@/lib/catalog";
 import ProductCard from "@/components/ProductCard";
 import Price from "@/components/Price";
 import { useCart } from "@/context/CartContext";
@@ -14,8 +13,24 @@ import { SIZE_GUIDE, SINGLE_SIZE, isAvailable, sizesFor, usd, type StockEntry } 
 const VIEWS: { id: ProductView; label: string }[] = [
   { id: "front", label: "Frente" },
   { id: "back", label: "Espalda" },
-  { id: "profile", label: "Perfil" },
 ];
+
+const GARMENT_BY_KIND: Record<ProductKind, { front: string; back?: string; hasBack: boolean; blend: "dtf-blend-light" | "dtf-blend-dark"; artPos: { top: string; width: string } }> = {
+  tee: { front: "/mockups/FBF.png", back: "/mockups/FBP.png", hasBack: true, blend: "dtf-blend-light", artPos: { top: "21%", width: "30%" } },
+  hoodie: { front: "/mockups/HBF.png", back: "/mockups/HBP.png", hasBack: true, blend: "dtf-blend-light", artPos: { top: "26%", width: "26%" } },
+  mug: { front: "/mockups/VASOTERMICO.png", hasBack: false, blend: "dtf-blend-light", artPos: { top: "38%", width: "22%" } },
+  cooler: { front: "/mockups/COOLER.png", hasBack: false, blend: "dtf-blend-light", artPos: { top: "38%", width: "22%" } },
+  cap: { front: "/mockups/GBLANCA.png", hasBack: false, blend: "dtf-blend-light", artPos: { top: "40%", width: "20%" } },
+};
+
+const ART_BY_MOTIF: Record<Product["motif"], string> = {
+  paw: "/mockups/artes/Arte-1.png",
+  frenchie: "/mockups/artes/Arte-2.png",
+  cat: "/mockups/artes/Arte-3.png",
+  tree: "/mockups/artes/Arte-4.png",
+  tower: "/mockups/artes/Arte-5.png",
+  text: "/mockups/artes/Arte-6.png",
+};
 
 function Accordion({ title, children, defaultOpen = false }: { title: string; children: React.ReactNode; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -47,6 +62,8 @@ export default function ProductDetail({ product, stock, related }: { product: Pr
   const sizeRef = useRef<HTMLDivElement>(null);
 
   const color = product.colors[colorIdx] ?? product.colors[0];
+  const garment = GARMENT_BY_KIND[product.kind];
+  const art = ART_BY_MOTIF[product.motif];
   const sizes = sizesFor(product.kind);
   const single = sizes.length === 1;
   const size = single ? SINGLE_SIZE : isAvailable(stock, color.name, pickedSize) ? pickedSize : "";
@@ -84,19 +101,45 @@ export default function ProductDetail({ product, stock, related }: { product: Pr
       <div className="container-wide grid gap-8 py-6 md:py-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-16">
         {/* Visor */}
         <div className="lg:sticky lg:top-36 lg:self-start">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-brand-primary/10 bg-[#F8F5EA] shadow-[inset_0_0_80px_rgba(30,77,36,0.04)] md:aspect-[5/4] lg:aspect-[4/4.2]">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-brand-primary/10 bg-[var(--brand-bg)] shadow-[inset_0_0_80px_rgba(30,77,36,0.04)] md:aspect-[5/4] lg:aspect-[4/4.2]">
             <AnimatePresence mode="wait">
               <motion.div key={`${view}-${color.name}`} className="absolute inset-0 p-8 md:p-14" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
-                <ProductArt product={product} color={color.hex} view={view} />
+                <div className="relative mx-auto h-full w-full max-w-[22rem]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={view === "back" && garment.back ? garment.back : garment.front}
+                    alt={product.name}
+                    draggable={false}
+                    className="absolute inset-0 h-full w-full object-contain drop-shadow-[0_18px_30px_rgba(0,0,0,0.18)]"
+                  />
+                  {view === "front" && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={art}
+                      alt="Estampado DTF"
+                      draggable={false}
+                      className={`absolute left-1/2 -translate-x-1/2 ${garment.blend}`}
+                      style={{ top: garment.artPos.top, width: garment.artPos.width }}
+                    />
+                  )}
+                </div>
               </motion.div>
             </AnimatePresence>
             {product.badge && <span className="absolute left-4 top-4 rounded-full bg-brand-primary px-3.5 py-1.5 font-ui text-[10px] font-bold uppercase tracking-[0.14em] text-brand-on-primary">{product.badge}</span>}
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-2 md:gap-3" role="tablist" aria-label="Vista del producto">
-            {VIEWS.map((v) => (
+          <div className="mt-4 grid grid-cols-2 gap-2 md:gap-3" role="tablist" aria-label="Vista del producto">
+            {VIEWS.filter((v) => v.id === "front" || garment.hasBack).map((v) => (
               <button key={v.id} type="button" role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)} className={`h-12 rounded-full border font-ui text-xs font-semibold uppercase tracking-[0.16em] transition-all ${view === v.id ? "border-brand-primary bg-brand-primary text-brand-on-primary" : "border-brand-primary/20 text-brand-primary hover:border-brand-primary/60"}`}>
                 {v.label}
               </button>
+            ))}
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2 md:gap-3">
+            {[garment.front, garment.back].filter((s): s is string => Boolean(s)).map((src) => (
+              <div key={src} className="h-16 w-16 overflow-hidden rounded-xl border border-brand-primary/15 bg-white p-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt="" className="h-full w-full object-contain" />
+              </div>
             ))}
           </div>
         </div>
@@ -106,7 +149,10 @@ export default function ProductDetail({ product, stock, related }: { product: Pr
           <nav className="mb-4 font-ui text-xs text-brand-text/55" aria-label="Migas de pan">
             <Link href="/tienda" className="hover:text-brand-primary">Tienda</Link> / <span>{product.name}</span>
           </nav>
-          <h1 className="font-display text-4xl font-semibold leading-tight text-brand-primary md:text-5xl">{product.name}</h1>
+          <span className="sticker-badge inline-flex w-fit -rotate-2 items-center rounded-full bg-[var(--brand-accent)] px-3 py-1.5 font-ui text-[10px] font-bold uppercase tracking-widest text-brand-text shadow-md">
+            {product.formatSlug}
+          </span>
+          <h1 className="mt-3 font-display text-4xl font-semibold leading-tight text-brand-primary md:text-5xl">{product.name}</h1>
           <Price usdValue={product.priceUsd} compareAtUsd={product.compareAtUsd} size="lg" className="mt-5" />
 
           <div className="mt-8">
@@ -147,13 +193,13 @@ export default function ProductDetail({ product, stock, related }: { product: Pr
               <span className="w-8 text-center font-ui text-base font-semibold" aria-live="polite">{qty}</span>
               <button type="button" aria-label="Sumar uno" onClick={() => setQty((q) => Math.min(20, q + 1))} className="grid h-14 w-14 place-items-center text-brand-primary"><Plus className="h-4 w-4" /></button>
             </div>
-            <button type="button" onClick={handleAdd} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-[#1E4D24] font-ui text-sm font-semibold uppercase tracking-[0.16em] text-[#F8F5EA] shadow-[0_12px_26px_-14px_rgba(30,77,36,0.9)] transition-transform hover:-translate-y-0.5">
+            <button type="button" onClick={handleAdd} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-[var(--brand-primary)] font-ui text-sm font-semibold uppercase tracking-[0.16em] text-[var(--brand-on-primary)] shadow-[0_12px_26px_-14px_rgba(30,77,36,0.9)] transition-transform hover:-translate-y-0.5">
               {added ? <><Check className="h-4 w-4" /> Agregado</> : "Agregar al carrito"}
             </button>
           </div>
-          <Link href={`/estudio?producto=${product.slug}`} className="group mt-3 flex h-14 items-center justify-center gap-2 rounded-full bg-[#F991C3] font-ui text-sm font-bold uppercase tracking-[0.14em] text-brand-text shadow-[0_12px_26px_-14px_rgba(249,145,195,1)] transition-transform hover:-translate-y-0.5">
+          <Link href={`/estudio?producto=${product.slug}`} className="group mt-3 flex h-14 items-center justify-center gap-2 rounded-full bg-[var(--brand-accent)] font-ui text-sm font-bold uppercase tracking-[0.14em] text-brand-text shadow-[0_12px_26px_-14px_rgba(249,145,195,1)] transition-transform hover:-translate-y-0.5">
             <Sparkles className="h-4 w-4 transition-transform duration-500 group-hover:rotate-12" />
-            Personalizar con mi mascota (IA)
+            Personalizar con IA ✨
           </Link>
 
           <div className="mt-10 border-t border-brand-primary/15">
@@ -195,13 +241,13 @@ export default function ProductDetail({ product, stock, related }: { product: Pr
       </div>
 
       {related.length > 0 && (
-        <section className="border-t border-brand-primary/10 py-12 md:py-20">
-          <div className="container-wide">
-            <h2 className="font-display text-3xl font-semibold text-brand-primary md:text-4xl">También te puede encantar</h2>
+        <section className="border-t border-brand-primary/10 py-12 pb-24 md:py-20">
+          <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-12 lg:px-16">
+            <h2 className="font-display text-3xl font-semibold text-brand-primary md:text-4xl">Diseños que también te van a encantar</h2>
           </div>
           <div className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 scrollbar-hide md:gap-8 md:px-10 lg:px-16">
             {related.map((p) => (
-              <div key={p.id} className="w-[46vw] shrink-0 snap-start md:w-[26vw] lg:w-[21vw]">
+              <div key={p.id} className="w-[46vw] shrink-0 snap-start transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-xl md:w-[26vw] lg:w-[21vw]">
                 <ProductCard product={p} />
               </div>
             ))}
@@ -212,7 +258,7 @@ export default function ProductDetail({ product, stock, related }: { product: Pr
       {/* Barra inferior móvil */}
       <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 border-t border-brand-primary/10 bg-brand-bg/95 px-4 py-3 backdrop-blur md:hidden">
         <Price usdValue={product.priceUsd} />
-        <button type="button" onClick={handleAdd} className="ml-auto flex h-12 flex-1 items-center justify-center rounded-full bg-[#1E4D24] font-ui text-xs font-semibold uppercase tracking-[0.14em] text-[#F8F5EA]">
+        <button type="button" onClick={handleAdd} className="ml-auto flex h-12 flex-1 items-center justify-center rounded-full bg-[var(--brand-primary)] font-ui text-xs font-semibold uppercase tracking-[0.14em] text-[var(--brand-on-primary)]">
           {added ? "Agregado ✓" : "Agregar al carrito"}
         </button>
       </div>

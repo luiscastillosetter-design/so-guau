@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Montserrat } from "next/font/google";
+import { Bricolage_Grotesque, Montserrat, Geist } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import CartDrawer from "@/components/CartDrawer";
 import StoreAssistant from "@/components/StoreAssistant";
 import { getStoreSettings } from "@/lib/store";
 import { getTheme } from "@/lib/themes";
+import { cn } from "@/lib/utils";
 
-const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"], display: "swap" });
+const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+
+const bricolage = Bricolage_Grotesque({ variable: "--font-display", subsets: ["latin"], weight: ["600", "700", "800"], display: "swap" });
 const montserrat = Montserrat({ variable: "--font-montserrat", subsets: ["latin"], display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -36,7 +39,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const settings = await getStoreSettings();
   const theme = getTheme(settings.themeKey).key;
   return (
-    <html lang="es" data-theme={theme} className={`${playfair.variable} ${montserrat.variable}`}>
+    <html lang="es" data-theme={theme} className={cn(bricolage.variable, montserrat.variable, "font-sans", geist.variable)}>
       <body className="min-h-screen antialiased">
         <CartProvider>
           {children}

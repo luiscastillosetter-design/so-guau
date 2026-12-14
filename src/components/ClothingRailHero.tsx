@@ -23,6 +23,10 @@ export interface RailGarment {
   backImage?: string;
   /** Side-on photo shown while the piece rests on the rail; omit to show the front photo turned away. */
   sideImage?: string;
+  /** DTF art overlaid on the chest of the front face only. */
+  overlayImage?: string;
+  /** Use high-contrast blending instead of mix-blend-multiply (for dark garments). */
+  overlayDark?: boolean;
   /** Short hang-tag text such as a price or a size. */
   tag?: string;
   /** Short facts listed in the detail view. */
@@ -48,6 +52,8 @@ export interface ClothingRailHeroProps extends React.ComponentProps<"section"> {
   caption?: string;
   /** Call to action rendered under the caption. */
   action?: React.ReactNode;
+  /** Caption shown only below 768px; falls back to `caption` when omitted. */
+  mobileCaption?: string;
   /** Turns the pieces to the front one by one until the visitor interacts. */
   autoplay?: boolean;
   /** Piece turned to the front on load; it stays open when the pointer leaves. */
@@ -509,7 +515,23 @@ function SideArt({ uid, kind, color, trim }: { uid: string; kind: GarmentKind; c
 
 function Photo({ src, alt, full }: { src: string; alt: string; full: boolean }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} draggable={false} className={`pointer-events-none absolute inset-x-0 bottom-0 size-auto w-full select-none object-contain object-top ${full ? "top-0 h-full" : "top-[8%] h-[92%]"}`} />;
+  return <img src={src} alt={alt} draggable={false} className={`pointer-events-none absolute inset-x-0 bottom-0 size-auto w-full select-none object-contain object-top ${full ? "top-0 h-full" : "top-[8%] h-[92%]"}`} style={{ filter: "drop-shadow(0 14px 18px rgba(0,0,0,0.14))" }} />;
+}
+
+function DtfOverlay({ src, dark, side, hood }: { src: string; dark: boolean; side: "front" | "back"; hood: boolean }) {
+  const top = side === "back" ? "30%" : hood ? "39%" : "31%";
+  const width = side === "back" ? "30%" : hood ? "24%" : "28%";
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      aria-hidden
+      draggable={false}
+      style={{ top, width, left: "50%", transform: "translateX(-50%)" }}
+      className={`pointer-events-none absolute select-none object-contain ${dark ? "opacity-[0.94] contrast-[1.06] brightness-[0.96] drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]" : "opacity-90 mix-blend-multiply contrast-[1.05]"}`}
+    />
+  );
 }
 
 type Sim = {
@@ -535,6 +557,7 @@ export function ClothingRailHero({
   eyebrow,
   heading,
   caption,
+  mobileCaption,
   action,
   autoplay = false,
   initialActive = null,
@@ -935,14 +958,14 @@ export function ClothingRailHero({
       data-mode={size.carousel ? "carousel" : "rail"}
       data-active={active ?? ""}
       aria-roledescription="clothing rail"
-      className={`relative isolate w-full overflow-hidden bg-background text-foreground ${className ?? ""}`}
+      className={`relative isolate w-full overflow-hidden ${className ?? ""}`}
+      style={{ background: "var(--brand-bg)", color: "var(--brand-primary)" }}
     >
       <Defs uid={uid} />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" style={{ background: "radial-gradient(120% 70% at 18% 0%, color-mix(in oklab, var(--color-foreground) 7%, transparent), transparent 62%), linear-gradient(to bottom, transparent 55%, color-mix(in oklab, var(--color-foreground) 5%, transparent))" }} />
       {(eyebrow || heading) && (
         <header className="relative z-10 flex flex-col items-center gap-2 px-6 pt-8 text-center">
-          {eyebrow && <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-muted-foreground">{eyebrow}</p>}
-          {heading && <h2 className="text-balance text-2xl font-medium tracking-tight sm:text-3xl">{heading}</h2>}
+          {eyebrow && <p className="text-[11px] font-medium uppercase tracking-[0.28em]" style={{ color: "color-mix(in oklab, var(--brand-primary) 60%, transparent)" }}>{eyebrow}</p>}
+          {heading && <h2 className="text-balance text-2xl font-medium tracking-tight sm:text-3xl" style={{ color: "var(--brand-primary)" }}>{heading}</h2>}
         </header>
       )}
 
@@ -1013,12 +1036,13 @@ export function ClothingRailHero({
                         {item.image
                           ? <Photo src={(side === "back" ? item.backImage : undefined) ?? item.image} alt="" full={hanger === "none"} />
                           : <Fabric uid={uid} kind={kind} side={side} color={color} trim={trim} />}
+                        {item.overlayImage && <DtfOverlay src={item.overlayImage} dark={!!item.overlayDark} side={side} hood={kind === "hoodie"} />}
                         <span ref={side === "front" ? (node) => { shades.current[i] = node; } : undefined} className={`pointer-events-none absolute bg-black ${item.image ? photoBox : "inset-0"}`} style={{ opacity: "var(--shade, 0.2)", WebkitMask: `${item.image ? `url("${(side === "back" ? item.backImage : undefined) ?? item.image}")` : silhouetteMask(kind, side)} top center / contain no-repeat`, mask: `${item.image ? `url("${(side === "back" ? item.backImage : undefined) ?? item.image}")` : silhouetteMask(kind, side)} top center / contain no-repeat` }} />
                       </span>
                     </span>
                   ))}
                 </span>
-                {item.tag && (turned || item.tag.length <= 7) && (
+                {item.tag && (
                   <span ref={(node) => { tags.current[i] = node; }} aria-hidden="true" className="pointer-events-none absolute left-1/2 origin-top" style={{ top: (32 / VB_H) * h, transform: "rotate(-12deg)" }}>
                     <span className="block h-[14px] w-px translate-x-[3px] bg-[#142616]/40" />
                     <span className="relative block -translate-x-1/2 translate-x-[3px] whitespace-nowrap rounded-[3px] border border-black/15 bg-white px-1.5 pb-1 pt-2 text-[9px] font-semibold leading-none tracking-wide text-[#142616] shadow-[0_2px_6px_rgba(0,0,0,0.18)]">
@@ -1043,8 +1067,9 @@ export function ClothingRailHero({
 
       <div className="relative z-10 flex flex-col items-center gap-4 px-6 pb-8 pt-4 text-center">
         <div id={`${uid}-caption`} aria-live="polite" className="min-h-[3.25rem]">
-          <p key={current?.id ?? "caption"} className="animate-in fade-in text-sm font-medium [animation-duration:300ms] motion-reduce:animate-none">{current ? current.name : caption}</p>
-          {current?.description && <p key={`${current.id}-d`} className="mx-auto mt-1 max-w-[42ch] text-[13px] leading-relaxed text-muted-foreground">{current.description}</p>}
+          <p key={current?.id ?? "caption"} className="hidden animate-in fade-in text-sm font-medium [animation-duration:300ms] motion-reduce:animate-none md:block" style={{ color: "var(--brand-primary)" }}>{current ? current.name : caption}</p>
+          <p key={`${current?.id ?? "caption"}-mobile`} className="animate-in fade-in text-sm font-medium [animation-duration:300ms] motion-reduce:animate-none md:hidden" style={{ color: "var(--brand-primary)" }}>{current ? current.name : (mobileCaption ?? caption)}</p>
+          {current?.description && <p key={`${current.id}-d`} className="mx-auto mt-1 max-w-[42ch] text-[13px] leading-relaxed" style={{ color: "color-mix(in oklab, var(--brand-primary) 65%, transparent)" }}>{current.description}</p>}
         </div>
         {action}
       </div>
@@ -1203,6 +1228,7 @@ function Detail({ uid, item, index, total, hanger, labels, reduced, source, onLi
               {item.image
                 ? <Photo src={(face === "back" ? item.backImage : undefined) ?? item.image} alt={face === "front" ? item.name : ""} full={hanger === "none"} />
                 : <Fabric uid={uid} kind={kind} side={face} color={color} trim={trim} />}
+              {item.overlayImage && <DtfOverlay src={item.overlayImage} dark={!!item.overlayDark} side={face} hood={kind === "hoodie"} />}
             </div>
           ))}
         </div>
@@ -1239,12 +1265,12 @@ function Detail({ uid, item, index, total, hanger, labels, reduced, source, onLi
           {(item.href || item.studioHref) && (
             <div className="mt-2 flex flex-col gap-3 sm:flex-row md:flex-col lg:flex-row">
               {item.href && (
-                <Link href={item.href} onClick={onClose} className="flex-1 rounded-full bg-primary px-6 py-3 text-center text-xs font-semibold uppercase tracking-widest text-primary-foreground outline-none transition hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring">
+                <Link href={item.href} onClick={onClose} className="flex-1 rounded-full px-6 py-3 text-center text-xs font-semibold uppercase tracking-widest outline-none transition hover:-translate-y-0.5" style={{ background: "var(--brand-primary)", color: "var(--brand-bg)" }}>
                   Ver ficha y comprar
                 </Link>
               )}
               {item.studioHref && (
-                <Link href={item.studioHref} onClick={onClose} className="flex-1 rounded-full bg-accent px-6 py-3 text-center text-xs font-bold uppercase tracking-widest text-foreground outline-none transition hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring">
+                <Link href={item.studioHref} onClick={onClose} className="flex-1 rounded-full px-6 py-3 text-center text-xs font-bold uppercase tracking-widest outline-none transition hover:-translate-y-0.5" style={{ background: "var(--brand-accent)", color: "var(--brand-bg)" }}>
                   Personalizar con IA
                 </Link>
               )}

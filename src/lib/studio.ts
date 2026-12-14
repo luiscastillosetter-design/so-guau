@@ -1,5 +1,4 @@
 import { createClient } from "@supabase/supabase-js";
-import { cacheLife } from "next/cache";
 import { hasSupabaseCredentials } from "@/lib/catalog";
 import { FALLBACK_TEMPLATES, type StudioTemplate, type TemplateMode } from "@/lib/studio-config";
 
@@ -7,8 +6,6 @@ type Row = Record<string, unknown>;
 const MODES: TemplateMode[] = ["gema", "torre", "editorial", "libre"];
 
 export async function getTemplates(): Promise<StudioTemplate[]> {
-  "use cache";
-  cacheLife("minutes");
   if (!hasSupabaseCredentials()) return FALLBACK_TEMPLATES;
   try {
     const client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {

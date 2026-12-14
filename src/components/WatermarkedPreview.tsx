@@ -91,7 +91,7 @@ export default function WatermarkedPreview({ kind, color, position, artUrl, clas
           {artUrl ? (
             <div
               aria-hidden
-              className={`pointer-events-none absolute ${light ? "mix-blend-multiply" : "rounded-md"}`}
+              className={`pointer-events-none absolute ${light ? "dtf-blend-light" : "drop-shadow-[0_2px_3px_rgba(0,0,0,0.35)]"}`}
               style={{ left: `${zone.left}%`, top: `${zone.top}%`, width: `${zone.w}%`, height: `${zone.h}%`, backgroundImage: `url(${artUrl})`, backgroundSize: "contain", backgroundRepeat: "no-repeat", backgroundPosition: "center" }}
             />
           ) : (
