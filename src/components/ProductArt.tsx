@@ -2,8 +2,9 @@ import type { Motif, Product, ProductKind, ProductView } from "@/lib/catalog";
 
 // Mapa de fotos reales en public/mockups/ por prenda + color + vista.
 // Sufijo F = frente, P = espalda. Gorra solo tiene frente.
-const TEE_COLOR: Record<string, string> = { "#FFFFFF": "B", "#EFE7D2": "BE", "#2B2B2B": "N", "#1E4D24": "V" };
-const HOODIE_COLOR: Record<string, string> = { "#FFFFFF": "HB", "#EFE7D2": "HBE", "#2B2B2B": "HN", "#1E4D24": "HV" };
+const TEE_COLOR: Record<string, string> = { "#FFFFFF": "B", "#EFE7D2": "BE", "#2B2B2B": "N", "#1E4D24": "VO" }; // verde bosque -> oliva (closest green photo)
+// Only colors with a real hoodie photo; others fall back to the SVG mockup in their own color.
+const HOODIE_COLOR: Record<string, string> = { "#FFFFFF": "B", "#2B2B2B": "N" };
 
 function mockupSrc(kind: ProductKind, color: string, view: ProductView): string | null {
   const back = view === "back";
@@ -12,7 +13,8 @@ function mockupSrc(kind: ProductKind, color: string, view: ProductView): string 
     return `/mockups/F${code}${back ? "P" : "F"}.png`;
   }
   if (kind === "hoodie") {
-    const code = HOODIE_COLOR[color.toUpperCase()]?.slice(1) ?? "B";
+    const code = HOODIE_COLOR[color.toUpperCase()];
+    if (!code) return null;
     return `/mockups/H${code}${back ? "P" : "F"}.png`;
   }
   if (kind === "cap") return isLight(color) ? "/mockups/GBLANCA.png" : "/mockups/GNEGRA.png";

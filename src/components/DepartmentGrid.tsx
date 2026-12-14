@@ -16,7 +16,7 @@ const COMPOSITIONS = [
     colors: [
       { name: "Blanca", hex: "#F5F2E8", garment: "/mockups/FBF.png" },
       { name: "Negra", hex: "#1C1C1C", garment: "/mockups/FNF.png" },
-      { name: "Verde", hex: "#2E4D2E", garment: "/mockups/FVF.png" },
+      { name: "Vinotinto", hex: "#461D26", garment: "/mockups/FVF.png" },
     ],
   },
   {
@@ -26,7 +26,7 @@ const COMPOSITIONS = [
     colors: [
       { name: "Negro", hex: "#1C1C1C", garment: "/mockups/HNF.png" },
       { name: "Blanco", hex: "#F5F2E8", garment: "/mockups/HBF.png" },
-      { name: "Morado", hex: "#5B3A6E", garment: "/mockups/HMF.png" },
+      { name: "Gris", hex: "#ACACAC", garment: "/mockups/HMF.png" },
     ],
   },
   {

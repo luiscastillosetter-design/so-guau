@@ -4,66 +4,44 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
+import { LOOKBOOK, type LookbookConfig } from "@/lib/lookbook-config";
 
-type Modelo = "hombre" | "mujer";
-type Prenda = "franela" | "hoodie";
-type Angulo = "frente" | "perfil" | "espalda";
+function LookCard({ cfg, modelo, label }: { cfg: LookbookConfig; modelo: string; label: string }) {
+  const [prenda, setPrenda] = useState(cfg.garments[0].id);
+  const [angulo, setAngulo] = useState(cfg.angles[0].id);
+  const [colorId, setColorId] = useState(cfg.garments[0].colors[0].id);
+  const [arte, setArte] = useState(cfg.arts[0]);
 
-const MODELOS: { id: Modelo; label: string }[] = [
-  { id: "hombre", label: "Modelo Hombre" },
-  { id: "mujer", label: "Modelo Mujer" },
-];
+  const garment = cfg.garments.find((g) => g.id === prenda) ?? cfg.garments[0];
+  const color = garment.colors.find((c) => c.id === colorId) ?? garment.colors[0];
+  const foto = cfg.photo(modelo, garment.id, angulo, color.id);
+  const box = cfg.boxes[`${modelo}/${garment.id}/${angulo}`];
 
-const PRENDAS: { id: Prenda; label: string }[] = [
-  { id: "franela", label: "Franela" },
-  { id: "hoodie", label: "Hoodie" },
-];
-
-const ANGULOS: { id: Angulo; label: string }[] = [
-  { id: "frente", label: "Frente" },
-  { id: "perfil", label: "Perfil" },
-  { id: "espalda", label: "Espalda" },
-];
-
-const ARTES = [
-  "/mockups/artes/Arte-1.png",
-  "/mockups/artes/Arte-2.png",
-  "/mockups/artes/Arte-3.png",
-  "/mockups/artes/Arte-4.png",
-  "/mockups/artes/Arte-5.png",
-  "/mockups/artes/Arte-6.png",
-];
-
-function LookCard({ modelo, label }: { modelo: Modelo; label: string }) {
-  const [prenda, setPrenda] = useState<Prenda>("franela");
-  const [angulo, setAngulo] = useState<Angulo>("frente");
-  const [arte, setArte] = useState(ARTES[0]);
-
-  const foto = `/modelos/${modelo}/${prenda}-${angulo}.jpeg`;
-  const mostrarEstampado = angulo === "frente" || angulo === "espalda";
+  const pickGarment = (id: string) => {
+    setPrenda(id);
+    const g = cfg.garments.find((x) => x.id === id);
+    if (g && !g.colors.some((c) => c.id === colorId)) setColorId(g.colors[0].id);
+  };
 
   return (
     <div className="shrink-0 w-[85vw] max-w-[360px] md:w-full md:max-w-none snap-center md:snap-align-none rounded-2xl overflow-hidden border border-black/5 bg-[var(--brand-bg)] hover:-translate-y-1.5 hover:shadow-xl transition-all duration-300 ease-out">
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-black/5">
         <AnimatePresence mode="wait">
           <motion.div
-            key={`${prenda}-${angulo}`}
+            key={foto}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25, ease: "easeOut" }}
             className="absolute inset-0"
           >
-            <Image src={foto} alt={`${label} ${prenda} ${angulo}`} fill className="object-cover object-top" />
-            {mostrarEstampado && (
+            <Image src={foto} alt={`${label} ${garment.label} ${color.name} ${angulo}`} fill sizes="(max-width: 768px) 85vw, 50vw" className="object-cover object-top" />
+            {box && (
               <div
-                className={
-                  angulo === "frente"
-                    ? "absolute left-1/2 top-[30%] w-[26%] -translate-x-1/2 mix-blend-multiply opacity-90"
-                    : "absolute left-1/2 top-[22%] w-[30%] -translate-x-1/2 mix-blend-multiply opacity-90"
-                }
+                className={`pointer-events-none absolute opacity-90 ${color.dark ? "dtf-blend-dark" : "dtf-blend-light"}`}
+                style={{ left: `${box.cx - box.w / 2}%`, top: `${box.cy - box.h / 2}%`, width: `${box.w}%`, height: `${box.h}%` }}
               >
-                <Image src={arte} alt="Estampado DTF" width={300} height={300} className="w-full h-auto" />
+                <Image src={arte} alt="Estampado DTF" fill sizes="(max-width: 768px) 30vw, 220px" className="object-contain" />
               </div>
             )}
           </motion.div>
@@ -74,14 +52,12 @@ function LookCard({ modelo, label }: { modelo: Modelo; label: string }) {
         <p className="font-display text-sm text-[var(--brand-primary)]">{label}</p>
 
         <div className="flex gap-2">
-          {PRENDAS.map((p) => (
+          {cfg.garments.map((p) => (
             <button
               key={p.id}
-              onClick={() => setPrenda(p.id)}
+              onClick={() => pickGarment(p.id)}
               className={`flex-1 rounded-full py-2 text-xs font-medium transition-colors ${
-                prenda === p.id
-                  ? "bg-[var(--brand-primary)] text-white"
-                  : "bg-black/5 text-[var(--brand-primary)]"
+                prenda === p.id ? "bg-[var(--brand-primary)] text-white" : "bg-black/5 text-[var(--brand-primary)]"
               }`}
             >
               {p.label}
@@ -90,14 +66,12 @@ function LookCard({ modelo, label }: { modelo: Modelo; label: string }) {
         </div>
 
         <div className="flex gap-2">
-          {ANGULOS.map((a) => (
+          {cfg.angles.map((a) => (
             <button
               key={a.id}
               onClick={() => setAngulo(a.id)}
               className={`flex-1 rounded-full py-2 text-xs font-medium transition-colors ${
-                angulo === a.id
-                  ? "bg-[var(--brand-accent)] text-white"
-                  : "bg-black/5 text-[var(--brand-primary)]"
+                angulo === a.id ? "bg-[var(--brand-accent)] text-white" : "bg-black/5 text-[var(--brand-primary)]"
               }`}
             >
               {a.label}
@@ -105,16 +79,40 @@ function LookCard({ modelo, label }: { modelo: Modelo; label: string }) {
           ))}
         </div>
 
+        <div>
+          <p className="mb-1.5 text-xs text-[var(--brand-primary)]/70">
+            Color: <span className="font-medium text-[var(--brand-primary)]">{color.name}</span>
+          </p>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Color">
+            {garment.colors.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                role="radio"
+                aria-checked={c.id === color.id}
+                aria-label={c.name}
+                title={c.name}
+                onClick={() => setColorId(c.id)}
+                className={`grid h-9 w-9 place-items-center rounded-full ${
+                  c.id === color.id ? "ring-2 ring-[var(--brand-primary)] ring-offset-2 ring-offset-[var(--brand-bg)]" : ""
+                }`}
+              >
+                <span className="h-7 w-7 rounded-full border border-black/15" style={{ backgroundColor: c.hex }} />
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
-          {ARTES.map((src) => (
+          {cfg.arts.map((src) => (
             <button
               key={src}
               onClick={() => setArte(src)}
-              className={`shrink-0 w-10 h-10 rounded-lg overflow-hidden border-2 ${
+              className={`shrink-0 w-10 h-10 rounded-lg overflow-hidden border-2 bg-white ${
                 arte === src ? "border-[var(--brand-accent)]" : "border-transparent"
               }`}
             >
-              <Image src={src} alt="Arte DTF" width={40} height={40} className="w-full h-full object-cover" />
+              <Image src={src} alt="Arte DTF" width={40} height={40} className="w-full h-full object-contain" />
             </button>
           ))}
         </div>
@@ -123,7 +121,7 @@ function LookCard({ modelo, label }: { modelo: Modelo; label: string }) {
   );
 }
 
-export default function LookbookSection() {
+export default function LookbookSection({ cfg = LOOKBOOK }: { cfg?: LookbookConfig }) {
   return (
     <section className="w-full max-w-[1600px] mx-auto px-6 md:px-12 lg:px-16 py-16">
       <div className="flex items-center justify-between mb-8">
@@ -137,8 +135,8 @@ export default function LookbookSection() {
       </div>
 
       <div className="flex gap-5 overflow-x-auto snap-x snap-mandatory scrollbar-hide md:grid md:grid-cols-2 md:overflow-visible md:gap-8">
-        {MODELOS.map((m) => (
-          <LookCard key={m.id} modelo={m.id} label={m.label} />
+        {cfg.models.map((m) => (
+          <LookCard key={m.id} cfg={cfg} modelo={m.id} label={m.label} />
         ))}
       </div>
 

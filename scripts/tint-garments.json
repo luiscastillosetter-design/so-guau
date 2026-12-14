@@ -1,0 +1,70 @@
+{
+ "photos": "public/modelos",
+ "out": "public/modelos/{modelo}/colores/{prenda}-{angulo}-{color}.webp",
+ "cache": "../soguau-tint-cache",
+ "width": 900,
+ "quality": 80,
+ "models": [
+  "mujer",
+  "hombre"
+ ],
+ "angles": [
+  "frente",
+  "perfil",
+  "espalda"
+ ],
+ "print_angles": [
+  "frente",
+  "espalda"
+ ],
+ "garments": {
+  "franela": [
+   {
+    "id": "blanco",
+    "original": true
+   },
+   {
+    "id": "negro",
+    "sample": "public/mockups/FNF.png"
+   },
+   {
+    "id": "gris",
+    "sample": "public/mockups/FMF.png"
+   },
+   {
+    "id": "beige",
+    "sample": "public/mockups/FBEF.png"
+   },
+   {
+    "id": "azul-marino",
+    "sample": "public/mockups/FAMF.png"
+   },
+   {
+    "id": "petroleo",
+    "sample": "public/mockups/FAPF.png"
+   },
+   {
+    "id": "vinotinto",
+    "sample": "public/mockups/FVF.png"
+   },
+   {
+    "id": "oliva",
+    "sample": "public/mockups/FVOF.png"
+   }
+  ],
+  "hoodie": [
+   {
+    "id": "blanco",
+    "original": true
+   },
+   {
+    "id": "negro",
+    "sample": "public/mockups/HNF.png"
+   },
+   {
+    "id": "gris",
+    "sample": "public/mockups/HMF.png"
+   }
+  ]
+ }
+}
