@@ -4,7 +4,9 @@
  *
  * - side:  vista de lado, la prenda colgada en reposo en el riel.
  * - front: vista de frente (hover / selección).
- * - back:  espalda opcional (visor de detalle); si falta se usa el frente.
+ * - back:  espalda opcional. Si existe, cada toque/clic en la prenda ya de frente la gira
+ *          a la espalda antes de abrir el detalle (lado -> frente -> espalda -> detalle).
+ *          Si falta, se usa el frente en el detalle y el ciclo es lado -> frente -> detalle.
  * - href:  ficha de producto. Solo ponerlo si el slug existe en el catálogo.
  */
 export type HeroGarment = {

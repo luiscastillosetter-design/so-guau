@@ -584,6 +584,8 @@ export function ClothingRailHero({
   const startActive = initialActive !== null && initialActive >= 0 && initialActive < items.length ? initialActive : null;
   const [active, setActive] = React.useState(startActive);
   const [focusIndex, setFocusIndex] = React.useState(startActive ?? 0);
+  // Index of the selected piece currently showing its back (only pieces with their own back photo).
+  const [backShown, setBackShown] = React.useState(null as number | null);
   const [openIndex, setOpenIndex] = React.useState(null as number | null);
   const [reduced, setReduced] = React.useState(false);
   const [playing, setPlaying] = React.useState(autoplay);
@@ -592,8 +594,8 @@ export function ClothingRailHero({
   const pendingOpen = React.useRef(-1);
   const pointer = React.useRef({ id: -1, index: -1, x: 0, y: 0, t: 0, moved: false, kind: "", swipe: 0, lastX: 0, lastT: 0, v: 0 });
   const sideWidths = React.useMemo(() => items.map((item) => (item.image ? (item.sideImage ? 0.3 : 0.4) : SIDE[item.kind ?? "tee"].width)), [items]);
-  const live = React.useRef({ active: startActive, size, reduced, count, openIndex: null as number | null, carouselIndex: startActive ?? 0, sideWidths });
-  live.current = { ...live.current, active, size, reduced, count, openIndex, sideWidths };
+  const live = React.useRef({ active: startActive, size, reduced, count, openIndex: null as number | null, carouselIndex: startActive ?? 0, sideWidths, backShown: null as number | null, items });
+  live.current = { ...live.current, active, size, reduced, count, openIndex, sideWidths, backShown, items };
 
   const carouselIndex = size.carousel ? (active ?? live.current.carouselIndex) : null;
 
@@ -666,7 +668,7 @@ export function ClothingRailHero({
     const dr = drapes.current[i];
     if (dr) dr.style.setProperty("--drape", `${lag.toFixed(3)}deg`);
     const sh = shades.current[i];
-    if (sh) sh.style.setProperty("--shade", (1 - lambert(angle)).toFixed(3));
+    if (sh) sh.style.setProperty("--shade", (1 - lambert(angle > 90 ? 180 - angle : angle)).toFixed(3));
     const shadow = shadows.current[i];
     if (shadow) shadow.style.transform = `translate3d(${(w * 0.05).toFixed(1)}px, ${(h * 0.035).toFixed(1)}px, 0) scaleX(${Math.max(0.12, Math.abs(Math.cos((angle * Math.PI) / 180))).toFixed(3)})`;
     const tag = tags.current[i];
@@ -768,7 +770,7 @@ export function ClothingRailHero({
     const fresh = s.x.length !== count;
     for (let i = 0; i < count; i++) {
       s.tx[i] = (xs[i] ?? 0) + (size.carousel ? pointer.current.swipe : 0);
-      s.tturn[i] = i === front ? 0 : REST;
+      s.tturn[i] = i === front ? (i === backShown ? 180 : 0) : REST;
       if (fresh || reduced) {
         s.x[i] = s.tx[i] ?? 0; s.vx[i] = 0; s.px[i] = 0;
         s.turn[i] = s.tturn[i] ?? REST; s.vturn[i] = 0;
@@ -777,7 +779,7 @@ export function ClothingRailHero({
     }
     if (fresh) { s.x.length = count; for (let i = 0; i < count; i++) paint(i); }
     kick();
-  }, [size, active, count, reduced, targets, paint, kick]);
+  }, [size, active, backShown, count, reduced, targets, paint, kick]);
 
   const brushed = React.useRef(false);
   React.useEffect(() => {
@@ -797,6 +799,7 @@ export function ClothingRailHero({
   }, [openIndex, lifted]);
 
   const choose = React.useCallback((index: number | null) => {
+    if (live.current.active !== index) setBackShown(null);
     setActive((old) => {
       if (old === index) return old;
       if (index !== null) { impulse(index - 1, -30); impulse(index + 1, 30); }
@@ -822,6 +825,7 @@ export function ClothingRailHero({
   const open = React.useCallback((index: number) => {
     stop();
     setActive(index);
+    setBackShown((b) => (b === index ? b : null));
     setOpenIndex(index);
     onOpenChange?.(index);
   }, [onOpenChange, stop]);
@@ -830,6 +834,14 @@ export function ClothingRailHero({
     setOpenIndex(null);
     onOpenChange?.(null);
   }, [onOpenChange]);
+
+  // Tap / click cycle on the already selected piece: front -> back (only if it has its own back photo) -> close-up.
+  const advance = React.useCallback((index: number) => {
+    const item = live.current.items[index];
+    const hasBack = !!item?.backImage && item.backImage !== item.image;
+    if (live.current.active === index && hasBack && live.current.backShown !== index) { setBackShown(index); return; }
+    open(index);
+  }, [open]);
 
   function nearest(clientX: number, clientY: number) {
     const stage = stageRef.current;
@@ -932,6 +944,7 @@ export function ClothingRailHero({
     if (p.index < 0) { choose(null); return; }
     const touch = p.kind !== "mouse";
     if (touch && live.current.active !== p.index) choose(p.index);
+    else if (!touch && live.current.active !== p.index) choose(p.index);
     else pendingOpen.current = p.index;
   };
 
@@ -1030,7 +1043,7 @@ export function ClothingRailHero({
               className="absolute left-0 cursor-pointer rounded-xl outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
               style={{ top: railY - (HOOK_TOP / VB_H) * h, width: boxW, height: h, zIndex: turned ? 30 : 10 + i, visibility: lifted === i ? "hidden" : undefined, transform: `translate3d(${((sim.current.x[i] ?? 0) - boxW / 2).toFixed(2)}px,0,0)` }}
               onFocus={() => { setFocusIndex(i); if (pointer.current.id < 0) { stop(); choose(i); } }}
-              onClick={(event) => { const pending = pendingOpen.current; pendingOpen.current = -1; if (event.detail === 0 || pending === i) open(i); }}
+              onClick={(event) => { const pending = pendingOpen.current; pendingOpen.current = -1; if (event.detail === 0 || pending === i) advance(i); }}
             >
               <span ref={(node) => { swings.current[i] = node; }} className="absolute inset-0" style={{ transformOrigin: `50% ${(HOOK_TOP / VB_H) * 100}%` }}>
                 <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ filter: `blur(${Math.max(3, h * 0.022).toFixed(1)}px)` }}>
@@ -1082,7 +1095,7 @@ export function ClothingRailHero({
       <div className="relative z-10 flex flex-col items-center gap-4 px-6 pb-8 pt-4 text-center">
         <div id={`${uid}-caption`} aria-live="polite" className="min-h-[3.25rem]">
           <p key={current?.id ?? "caption"} className="hidden animate-in fade-in text-sm font-medium [animation-duration:300ms] motion-reduce:animate-none md:block" style={{ color: "var(--brand-primary)" }}>{current ? current.name : caption}</p>
-          <p key={`${current?.id ?? "caption"}-mobile`} className="animate-in fade-in text-sm font-medium [animation-duration:300ms] motion-reduce:animate-none md:hidden" style={{ color: "var(--brand-primary)" }}>{current ? current.name : (mobileCaption ?? caption)}</p>
+          <p key={`${current?.id ?? "caption"}-mobile`} className="animate-in fade-in text-sm font-medium [animation-duration:300ms] motion-reduce:animate-none md:hidden" style={{ color: "var(--brand-primary)" }}>{current ? current.name : (mobileCaption ? mobileCaption.replace(/toca de nuevo para ver de cerca/i, "vuelve a tocar para ver más") : caption)}</p>
           {current?.description && <p key={`${current.id}-d`} className="mx-auto mt-1 max-w-[42ch] text-[13px] leading-relaxed" style={{ color: "color-mix(in oklab, var(--brand-primary) 65%, transparent)" }}>{current.description}</p>}
         </div>
         {action}
